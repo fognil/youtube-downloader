@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Downloader</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            yt: { red: '#ff0000', dark: '#0f0f0f', card: '#1a1a1a', hover: '#272727', border: '#333' }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="bg-yt-dark text-white min-h-screen">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2 max-w-sm"></div>
+
+  <!-- Keyboard Shortcuts Help -->
+  <div id="shortcuts-modal" class="hidden confirm-backdrop fixed inset-0 z-50 flex items-center justify-center">
+    <div class="bg-yt-card border border-yt-border rounded-lg p-6 max-w-md mx-4 shadow-xl">
+      <h3 class="text-sm font-semibold mb-3">Keyboard Shortcuts</h3>
+      <div class="text-xs text-gray-300 space-y-1.5">
+        <div class="flex justify-between"><span class="text-gray-500">Ctrl/Cmd + V</span><span>Paste & Fetch</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">Enter</span><span>Fetch Info</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">Ctrl/Cmd + Enter</span><span>Download current</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">Ctrl/Cmd + ,</span><span>Toggle Settings</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">?</span><span>Show this help</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">Escape</span><span>Close dialogs</span></div>
+      </div>
+      <button class="mt-4 bg-yt-hover hover:bg-yt-border text-sm px-4 py-1.5 rounded transition w-full" onclick="document.getElementById('shortcuts-modal').classList.add('hidden')">Close</button>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto px-4 py-8">
+
+    <!-- Header -->
+    <header class="text-center mb-8">
+      <h1 class="text-3xl font-bold">
+        <span class="text-yt-red">YouTube</span> Downloader
+      </h1>
+      <p class="text-gray-400 mt-1 text-sm">Download videos and audio from YouTube</p>
+      <div class="flex justify-center gap-3 mt-2">
+        <button id="settings-toggle" class="text-gray-500 hover:text-gray-300 text-sm transition">Settings</button>
+        <span class="text-gray-600">|</span>
+        <button id="shortcuts-btn" class="text-gray-500 hover:text-gray-300 text-sm transition">Shortcuts (?)</button>
+        <span class="text-gray-600">|</span>
+        <span id="ytdlp-version" class="text-gray-600 text-sm"></span>
+      </div>
+    </header>
+
+    <!-- Settings Panel -->
+    <section id="settings-section" class="hidden mb-8">
+      <div class="bg-yt-card rounded-lg p-5 border border-yt-border space-y-4">
+        <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wide">Settings</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input id="sponsorblock-cb" type="checkbox" class="accent-yt-red">
+            <span>SponsorBlock</span>
+            <span class="text-gray-500 text-xs">(remove sponsors)</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input id="notifications-cb" type="checkbox" class="accent-yt-red">
+            <span>Browser notifications</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input id="thumbnail-cb" type="checkbox" class="accent-yt-red">
+            <span>Save thumbnails</span>
+          </label>
+          <div class="flex items-center gap-2 text-sm">
+            <label for="rate-limit-input">Speed limit:</label>
+            <input id="rate-limit-input" type="text" placeholder="e.g. 5M, 500K" class="bg-yt-hover border border-yt-border rounded px-2 py-1 w-24 text-sm focus:outline-none focus:border-yt-red">
+          </div>
+          <div class="flex items-center gap-2 text-sm sm:col-span-2">
+            <label for="cookie-input">Cookie file:</label>
+            <input id="cookie-input" type="text" placeholder="path/to/cookies.txt" class="bg-yt-hover border border-yt-border rounded px-2 py-1 flex-1 text-sm focus:outline-none focus:border-yt-red">
+          </div>
+          <div class="flex items-center gap-2 text-sm sm:col-span-2">
+            <label for="filename-input">Filename template:</label>
+            <input id="filename-input" type="text" placeholder="%(title)s - %(channel)s" class="bg-yt-hover border border-yt-border rounded px-2 py-1 flex-1 text-sm focus:outline-none focus:border-yt-red">
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button id="save-settings-btn" class="bg-yt-hover hover:bg-yt-border text-sm px-4 py-1.5 rounded transition">Save</button>
+          <button id="update-ytdlp-btn" class="bg-yt-hover hover:bg-yt-border text-sm px-4 py-1.5 rounded transition">Update yt-dlp</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- URL Input with Drag & Drop -->
+    <section id="input-section" class="mb-8">
+      <div id="drop-zone" class="drop-zone rounded-lg transition-all">
+        <div class="flex gap-2">
+          <textarea
+            id="url-input"
+            rows="1"
+            placeholder="Paste YouTube URLs here (one per line for batch)..."
+            class="flex-1 bg-yt-card border border-yt-border rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yt-red transition resize-none"
+            autofocus
+          ></textarea>
+          <button
+            id="fetch-btn"
+            class="bg-yt-red hover:bg-red-700 text-white font-semibold px-6 py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap self-start"
+          >
+            Fetch Info
+          </button>
+        </div>
+        <p id="drop-hint" class="hidden text-center text-yt-red text-sm mt-2 font-medium">Drop URL here</p>
+      </div>
+      <div id="input-error" class="text-red-400 text-sm mt-2 hidden"></div>
+    </section>
+
+    <!-- Multi-URL Results Panel -->
+    <section id="multi-url-section" class="hidden mb-8">
+      <div class="bg-yt-card rounded-lg border border-yt-border">
+        <div class="p-4 border-b border-yt-border flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-lg font-semibold">Multiple Videos</h2>
+            <p id="multi-url-count" class="text-gray-400 text-sm"></p>
+          </div>
+          <div class="flex gap-2 flex-wrap items-center">
+            <select id="multi-url-format" class="bg-yt-hover border border-yt-border rounded px-3 py-2 text-sm focus:outline-none focus:border-yt-red">
+              <option value="bestvideo+bestaudio/best">Best Quality (MP4)</option>
+              <option value="bestvideo[height<=1080]+bestaudio/best">1080p</option>
+              <option value="bestvideo[height<=720]+bestaudio/best">720p</option>
+              <option value="bestvideo[height<=480]+bestaudio/best">480p</option>
+              <option value="bestaudio[ext=m4a]/bestaudio">Audio (M4A)</option>
+              <option value="bestaudio">Audio (MP3)</option>
+            </select>
+            <label class="flex items-center gap-1 text-sm text-gray-300 cursor-pointer">
+              <input id="multi-subtitle-cb" type="checkbox" class="accent-yt-red">
+              Subs
+            </label>
+            <input id="multi-subtitle-lang" type="text" placeholder="en" class="hidden bg-yt-hover border border-yt-border rounded px-2 py-1 w-16 text-xs focus:outline-none focus:border-yt-red">
+            <label class="flex items-center gap-1 text-sm text-gray-300 cursor-pointer">
+              <input id="multi-select-all-cb" type="checkbox" checked class="accent-yt-red">
+              Select All
+            </label>
+            <button id="multi-download-btn" class="bg-yt-red hover:bg-red-700 text-white font-semibold px-5 py-2 rounded transition text-sm">
+              Download Selected
+            </button>
+          </div>
+        </div>
+        <div id="multi-url-items" class="max-h-96 overflow-y-auto divide-y divide-yt-border"></div>
+      </div>
+    </section>
+
+    <!-- Loading Skeleton -->
+    <section id="loading-section" class="hidden mb-8">
+      <div class="bg-yt-card rounded-lg p-6 border border-yt-border animate-pulse">
+        <div class="flex gap-4">
+          <div class="w-48 h-28 bg-yt-hover rounded"></div>
+          <div class="flex-1 space-y-3">
+            <div class="h-5 bg-yt-hover rounded w-3/4"></div>
+            <div class="h-4 bg-yt-hover rounded w-1/2"></div>
+            <div class="h-4 bg-yt-hover rounded w-1/3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Video Info Panel -->
+    <section id="video-section" class="hidden mb-8">
+      <div class="bg-yt-card rounded-lg p-6 border border-yt-border">
+        <div id="video-preview" class="hidden mb-4">
+          <div class="relative w-full" style="padding-bottom:56.25%">
+            <iframe id="video-iframe" class="absolute inset-0 w-full h-full rounded" frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen></iframe>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-4">
+          <div class="relative group flex-shrink-0">
+            <img id="video-thumb" class="w-full sm:w-48 h-auto rounded object-cover cursor-pointer" alt="">
+            <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded opacity-0 group-hover:opacity-100 transition cursor-pointer" id="preview-overlay">
+              <svg class="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 id="video-title" class="text-lg font-semibold truncate"></h2>
+            <p id="video-channel" class="text-gray-400 text-sm mt-1"></p>
+            <p id="video-duration" class="text-gray-500 text-sm mt-1"></p>
+            <div class="flex gap-2 mt-3 flex-wrap items-center">
+              <select id="video-format" class="bg-yt-hover border border-yt-border rounded px-3 py-2 text-sm focus:outline-none focus:border-yt-red"></select>
+              <label class="flex items-center gap-1 text-sm text-gray-400 cursor-pointer" id="subtitle-label">
+                <input id="subtitle-cb" type="checkbox" class="accent-yt-red">
+                Subtitles
+              </label>
+              <select id="subtitle-lang" class="hidden bg-yt-hover border border-yt-border rounded px-2 py-1 text-xs focus:outline-none focus:border-yt-red"></select>
+            </div>
+            <div class="mt-3">
+              <button id="video-download-btn" class="bg-yt-red hover:bg-red-700 text-white font-semibold px-5 py-2 rounded transition text-sm">
+                Download
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Playlist Panel -->
+    <section id="playlist-section" class="hidden mb-8">
+      <div class="bg-yt-card rounded-lg border border-yt-border">
+        <div class="p-4 border-b border-yt-border flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 id="playlist-title" class="text-lg font-semibold"></h2>
+            <p id="playlist-count" class="text-gray-400 text-sm"></p>
+          </div>
+          <div class="flex gap-2 flex-wrap items-center">
+            <select id="playlist-format" class="bg-yt-hover border border-yt-border rounded px-3 py-2 text-sm focus:outline-none focus:border-yt-red">
+              <option value="bestvideo+bestaudio/best">Best Quality (MP4)</option>
+              <option value="bestvideo[height<=1080]+bestaudio/best">1080p</option>
+              <option value="bestvideo[height<=720]+bestaudio/best">720p</option>
+              <option value="bestvideo[height<=480]+bestaudio/best">480p</option>
+              <option value="bestaudio[ext=m4a]/bestaudio">Audio (M4A)</option>
+              <option value="bestaudio">Audio (MP3)</option>
+            </select>
+            <label class="flex items-center gap-1 text-sm text-gray-300 cursor-pointer">
+              <input id="playlist-subtitle-cb" type="checkbox" class="accent-yt-red">
+              Subs
+            </label>
+            <input id="playlist-subtitle-lang" type="text" placeholder="en" class="hidden bg-yt-hover border border-yt-border rounded px-2 py-1 w-16 text-xs focus:outline-none focus:border-yt-red">
+            <label class="flex items-center gap-1 text-sm text-gray-300 cursor-pointer">
+              <input id="select-all-cb" type="checkbox" checked class="accent-yt-red">
+              Select All
+            </label>
+            <button id="playlist-download-btn" class="bg-yt-red hover:bg-red-700 text-white font-semibold px-5 py-2 rounded transition text-sm">
+              Download Selected
+            </button>
+          </div>
+        </div>
+        <div id="playlist-items" class="max-h-96 overflow-y-auto divide-y divide-yt-border"></div>
+      </div>
+    </section>
+
+    <!-- Downloads Panel -->
+    <section id="downloads-section" class="hidden">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-semibold">Downloads</h2>
+        <div class="flex gap-2 items-center">
+          <button id="zip-btn" class="hidden bg-yt-hover hover:bg-yt-border text-sm px-3 py-1 rounded transition">
+            Download All as ZIP
+          </button>
+          <button id="clear-history-btn" class="text-gray-500 hover:text-gray-300 text-xs transition">
+            Clear History
+          </button>
+        </div>
+      </div>
+      <!-- Batch Progress Bar -->
+      <div id="batch-progress" class="hidden mb-3 bg-yt-card rounded-lg p-3 border border-yt-border">
+        <div class="flex justify-between text-xs text-gray-400 mb-1">
+          <span id="batch-progress-text">0 / 0 completed</span>
+          <span id="batch-progress-pct">0%</span>
+        </div>
+        <div class="w-full bg-yt-hover rounded-full h-2">
+          <div id="batch-progress-bar" class="progress-bar bg-yt-red h-2 rounded-full" style="width: 0%"></div>
+        </div>
+      </div>
+      <div id="downloads-list" class="space-y-3"></div>
+    </section>
+
+  </div>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/progress.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

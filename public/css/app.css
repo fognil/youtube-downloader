@@ -1,0 +1,83 @@
+/* Progress bar animation */
+.progress-bar {
+  transition: width 0.3s ease;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #1a1a1a;
+}
+::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Skeleton pulse */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Playlist item hover */
+.playlist-item:hover {
+  background-color: #272727;
+}
+
+/* Download card */
+.download-card {
+  transition: all 0.2s ease;
+}
+
+/* Status colors */
+.status-queued { color: #888; }
+.status-downloading { color: #3b82f6; }
+.status-completed { color: #22c55e; }
+.status-error { color: #ef4444; }
+.status-cancelled { color: #888; }
+
+/* Input autofill fix for dark mode */
+input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 30px #1a1a1a inset !important;
+  -webkit-text-fill-color: white !important;
+}
+
+/* Drag & Drop Zone */
+.drop-zone {
+  position: relative;
+}
+.drop-zone.drag-over {
+  outline: 2px dashed #ff0000;
+  outline-offset: 4px;
+  background: rgba(255, 0, 0, 0.05);
+}
+
+/* Toast animations */
+@keyframes toast-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes toast-out {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
+.toast {
+  animation: toast-in 0.3s ease forwards;
+}
+.toast.removing {
+  animation: toast-out 0.3s ease forwards;
+}
+
+/* Confirm dialog backdrop */
+.confirm-backdrop {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+}
